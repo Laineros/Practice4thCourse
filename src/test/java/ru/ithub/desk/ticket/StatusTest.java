@@ -15,11 +15,12 @@ class StatusTest {
     @EnumSource(Status.class)
     void onlyFourDirectedTransitionsExist(Status from) {
         for (Status target : Status.values()) {
-            boolean expected = switch (from) {
-                case NEW -> target == IN_PROGRESS || target == CANCELLED;
-                case IN_PROGRESS -> target == RESOLVED || target == CANCELLED;
-                default -> false;
-            };
+            boolean expected =
+                    switch (from) {
+                        case NEW -> target == IN_PROGRESS || target == CANCELLED;
+                        case IN_PROGRESS -> target == RESOLVED || target == CANCELLED;
+                        default -> false;
+                    };
             assertThat(from.allows(target)).as("%s → %s", from, target).isEqualTo(expected);
         }
     }

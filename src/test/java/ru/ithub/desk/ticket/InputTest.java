@@ -34,8 +34,14 @@ class InputTest {
 
     @Test
     void lengthLimitsAreInclusive() {
-        assertThat(validator.validate(new Create("x".repeat(200), "a".repeat(5000), 1L, null, null))).isEmpty();
-        assertThat(validator.validate(new Create("x".repeat(201), "a".repeat(5001), 1L, null, null))).hasSize(2);
+        assertThat(
+                        validator.validate(
+                                new Create("x".repeat(200), "a".repeat(5000), 1L, null, null)))
+                .isEmpty();
+        assertThat(
+                        validator.validate(
+                                new Create("x".repeat(201), "a".repeat(5001), 1L, null, null)))
+                .hasSize(2);
     }
 
     @Test
@@ -46,8 +52,11 @@ class InputTest {
 
     @Test
     void rejectsUnboundedAndNegativePagination() {
-        assertThatThrownBy(() -> new Filter(null, null, null, null, -1, 1)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new Filter(null, null, null, null, 0, 101)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new Filter(null, null, null, null, 0, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Filter(null, null, null, null, -1, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Filter(null, null, null, null, 0, 101))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Filter(null, null, null, null, 0, 0))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }
