@@ -1,0 +1,144 @@
+name: Support Desk CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Действие на учебном стенде
+        type: choice
+        required: true
+        options: [deploy, rollback]
+        default: deploy
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event_name != 'workflow_dispatch' || inputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Check Java and Kotlin formatting
+        run: ./gradlew --no-daemon spotlessCheck
+      - name: Build, test with PostgreSQL and measure coverage
+        run: ./gradlew --no-daemon build
+      - name: Preserve test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-and-coverage
+          path: |
+            build/test-results/
+            build/reports/tests/
+            build/reports/jacoco/
+          if-no-files-found: warn
+
+  image:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      reference: ${{ steps.tag.outputs.reference }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build image tagged with commit SHA
+        id: tag
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          echo "reference=$image" >> "$GITHUB_OUTPUT"
+          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$image" .
+      - name: Check image on an isolated CI stack
+        env:
+          APP_IMAGE: ${{ steps.tag.outputs.reference }}
+          COMPOSE_PROJECT_NAME: support-ci
+        run: |
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export POSTGRES_PASSWORD
+          trap 'docker compose down -v' EXIT
+          docker compose up --wait --wait-timeout 150 --no-build -d
+          python3 scripts/ops.py smoke
+          python3 scripts/ops.py demo
+          python3 scripts/ops.py verify-data
+      - name: Publish to GHCR
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ steps.tag.outputs.reference }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+
+  stand:
+    needs: [verify, image]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request' &&
+      ((needs.verify.result == 'success' && needs.image.result == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'))
+    runs-on: [self-hosted, linux, x64, support-stand]
+    timeout-minutes: 12
+    environment: training
+    concurrency:
+      group: support-training
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    env:
+      COMPOSE_PROJECT_NAME: support-training
+      DEPLOY_STATE_DIR: ${{ github.workspace }}/../.support-training
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      APP_PORT: ${{ vars.APP_PORT || '8080' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pull and activate release
+        if: inputs.action != 'rollback'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ needs.image.outputs.reference }}
+        run: |
+          DOCKER_CONFIG="$(mktemp -d)"
+          export DOCKER_CONFIG
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -rf "$DOCKER_CONFIG"' EXIT
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE"
+          python3 scripts/ops.py deploy "$IMAGE"
+      - name: Restore previous release
+        if: inputs.action == 'rollback'
+        run: python3 scripts/ops.py rollback
+      - name: Verify running service and record evidence
+        run: |
+          python3 scripts/ops.py smoke
+          {
+            echo "## Учебный стенд"
+            echo "Запуск $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            docker inspect -f 'Образ {{.Config.Image}} · ID {{.Image}}' "$(docker compose ps -q app)"
+            echo
+            echo "Проверены readiness, справочник и статистика."
+          } | tee deployment.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deployment
+          path: deployment.md
