@@ -1,0 +1,90 @@
+@base = http://localhost:8080
+
+### 1. Проверка готовности
+GET {{base}}/actuator/health/readiness
+
+### 2. Справочник
+GET {{base}}/api/categories
+
+### 3. Регистрация. В HTTP Client IntelliJ IDEA сохраняем id для остальных запросов.
+POST {{base}}/api/tickets
+Content-Type: application/json
+
+{
+  "title": "Почта не принимает пароль",
+  "description": "Сотрудник сменил пароль утром",
+  "categoryId": 1,
+  "priority": "HIGH",
+  "dueAt": "2025-01-02T10:00:00Z"
+}
+
+> {%
+  client.test("Заявка зарегистрирована", function () {
+    client.assert(response.status === 201 && response.body.status === "NEW");
+  });
+  client.global.set("ticketId", response.body.id);
+%}
+
+### 4. Карточка
+GET {{base}}/api/tickets/{{ticketId}}
+
+### 5. Все параметры поиска
+GET {{base}}/api/tickets?priority=HIGH&categoryId=1&status=NEW&overdue=true&page=0&size=10
+
+### 6. Уточнить описание и перенести срок
+PUT {{base}}/api/tickets/{{ticketId}}
+Content-Type: application/json
+
+{
+  "description": "Требуется сброс второго фактора",
+  "priority": "MEDIUM",
+  "dueAt": "2035-10-10T09:00:00Z"
+}
+
+### 7. В работу
+PATCH {{base}}/api/tickets/{{ticketId}}/status
+Content-Type: application/json
+
+{"status":"IN_PROGRESS"}
+
+### 8. Решить
+PATCH {{base}}/api/tickets/{{ticketId}}/status
+Content-Type: application/json
+
+{"status":"RESOLVED"}
+
+### 9. Запрещённое повторное открытие
+PATCH {{base}}/api/tickets/{{ticketId}}/status
+Content-Type: application/json
+
+{"status":"IN_PROGRESS"}
+
+> {%
+  client.test("Повторное открытие отклонено", function () {
+    client.assert(response.status === 409 && response.body.code === "CONFLICT");
+  });
+%}
+
+### 10. История не содержит третьего перехода
+GET {{base}}/api/tickets/{{ticketId}}/history
+
+> {%
+  client.test("Ровно два перехода", function () {
+    client.assert(response.body.length === 2);
+  });
+%}
+
+### 11. Сводка
+GET {{base}}/api/reports/summary?from=2020-01-01T00:00:00Z&to=2100-01-01T00:00:00Z
+
+### 12. Пустая выборка и null вместо среднего
+GET {{base}}/api/reports/summary?from=1990-01-01T00:00:00Z&to=1990-02-01T00:00:00Z
+
+### 13. Невалидный приоритет, ожидается 400
+POST {{base}}/api/tickets
+Content-Type: application/json
+
+{"title":"Принтер","categoryId":2,"priority":"URGENT"}
+
+### 14. Несуществующая заявка, ожидается 404
+GET {{base}}/api/tickets/9223372036854775807
