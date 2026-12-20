@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: support-desk
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/support}
+    username: ${POSTGRES_USER:support}
+    password: ${POSTGRES_PASSWORD}
+    hikari:
+      connection-timeout: 4000
+  flyway:
+    locations: classpath:db/migration
+    clean-disabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      fail-on-numbers-for-enums: true
+    mapper:
+      allow-coercion-of-scalars: false
+  mvc:
+    problemdetails:
+      enabled: false
+
+management:
+  endpoints.web.exposure.include: health
+  endpoint.health:
+    probes.enabled: true
+    group.readiness.include: readinessState,db
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
