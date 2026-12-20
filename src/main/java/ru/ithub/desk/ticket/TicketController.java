@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,6 +28,7 @@ public class TicketController {
     }
 
     @PostMapping("/tickets")
+    @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Зарегистрировать заявку")
     public ResponseEntity<Ticket> create(@Valid @RequestBody Create request) {
         Ticket ticket = service.create(request);
