@@ -17,11 +17,22 @@ import org.springframework.http.HttpStatus;
 class TicketServiceTest {
     private final Instant now = Instant.parse("2026-02-01T00:00:00Z");
     private final TicketRepository repository = mock(TicketRepository.class);
-    private final TicketService service = new TicketService(repository, Clock.fixed(now, ZoneOffset.UTC));
+    private final TicketService service =
+            new TicketService(repository, Clock.fixed(now, ZoneOffset.UTC));
 
     private void stubLocked(Status status) {
-        Ticket ticket = new Ticket(1, "Почта", null, 1, Priority.HIGH, status,
-                now.minusSeconds(2), null, status.isOpen() ? null : now, false);
+        Ticket ticket =
+                new Ticket(
+                        1,
+                        "Почта",
+                        null,
+                        1,
+                        Priority.HIGH,
+                        status,
+                        now.minusSeconds(2),
+                        null,
+                        status.isOpen() ? null : now,
+                        false);
         when(repository.find(1L, now, true)).thenReturn(Optional.of(ticket));
     }
 
@@ -36,17 +47,22 @@ class TicketServiceTest {
     @Test
     void cannotSkipInProgress() {
         stubLocked(NEW);
-        assertThatThrownBy(() -> service.transition(1L, RESOLVED)).isInstanceOf(TicketException.class);
+        assertThatThrownBy(() -> service.transition(1L, RESOLVED))
+                .isInstanceOf(TicketException.class);
         verify(repository).find(1L, now, true);
         verifyNoMoreInteractions(repository);
     }
 
     @ParameterizedTest
-    @EnumSource(value = Status.class, names = {"RESOLVED", "CANCELLED"})
+    @EnumSource(
+            value = Status.class,
+            names = {"RESOLVED", "CANCELLED"})
     void terminalTicketsAreImmutable(Status status) {
         stubLocked(status);
         assertThatThrownBy(() -> service.edit(1L, new Edit("Правка", Priority.LOW, now)))
-                .isInstanceOfSatisfying(TicketException.class, e -> assertThat(e.status()).isEqualTo(HttpStatus.CONFLICT));
+                .isInstanceOfSatisfying(
+                        TicketException.class,
+                        e -> assertThat(e.status()).isEqualTo(HttpStatus.CONFLICT));
         verify(repository).find(1L, now, true);
         verifyNoMoreInteractions(repository);
     }
