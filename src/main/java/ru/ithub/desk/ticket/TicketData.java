@@ -1,5 +1,6 @@
 package ru.ithub.desk.ticket;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -11,11 +12,12 @@ public final class TicketData {
     private TicketData() {}
 
     public record Create(
-            @NotBlank @Size(max = 200) String title,
-            @Size(max = 5000) String description,
-            @NotNull @Positive Long categoryId,
-            Priority priority,
-            Instant dueAt) {
+            @Schema(example = "Сбой входа в почту", minLength = 1) @NotBlank @Size(max = 200)
+                    String title,
+            @Schema(example = "Ошибка при авторизации") @Size(max = 5000) String description,
+            @Schema(example = "1", minimum = "1") @NotNull @Positive Long categoryId,
+            @Schema(defaultValue = "MEDIUM") Priority priority,
+            @Schema(example = "2027-01-03T08:30:00Z") Instant dueAt) {
         public Create {
             title = title == null ? null : title.strip();
             if (priority == null) priority = Priority.MEDIUM;
@@ -25,7 +27,7 @@ public final class TicketData {
     public record Edit(
             @Size(max = 5000) String description, @NotNull Priority priority, Instant dueAt) {}
 
-    public record Transition(@NotNull Status status) {}
+    public record Transition(@Schema(example = "IN_PROGRESS") @NotNull Status status) {}
 
     public record Category(long id, String name) {}
 

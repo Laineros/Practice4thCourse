@@ -23,6 +23,7 @@ class TicketApiIT extends PostgresApi {
         var paths = get("/v3/api-docs").get("paths");
         assertThat(paths.has("/api/reports/summary")).isTrue();
         assertThat(paths.get("/api/tickets").has("post")).isTrue();
+        assertThat(paths.get("/api/tickets").at("/post/responses").has("201")).isTrue();
         assertThat(get("/actuator/health/readiness").get("status").asText()).isEqualTo("UP");
     }
 
