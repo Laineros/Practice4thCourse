@@ -123,7 +123,8 @@ public class TicketRepository implements ReportSource {
             args.put("status", filter.status().name());
         }
         if (filter.overdue() != null) {
-            conditions.add("(status IN ('NEW','IN_PROGRESS') AND due_at < :now) = :overdue");
+            conditions.add(
+                    "(status IN ('NEW','IN_PROGRESS') AND due_at IS NOT NULL AND due_at < :now) = :overdue");
             args.put("now", Timestamp.from(now));
             args.put("overdue", filter.overdue());
         }

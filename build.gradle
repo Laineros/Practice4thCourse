@@ -9,6 +9,17 @@ plugins {
 group = 'ru.ithub'
 version = '1.0.0'
 
+// Avoid OneDrive locking Gradle outputs and JDK 17 decoding Cyrillic classpaths as ANSI.
+if (System.getProperty('os.name').startsWith('Windows') &&
+        (projectDir.path.contains('OneDrive') || (projectDir.path =~ /[^\x00-\x7F]/).find())) {
+    def id = Integer.toHexString(projectDir.absolutePath.hashCode())
+    layout.buildDirectory.set(new File(System.getProperty('java.io.tmpdir'), "support-desk-${id}/build"))
+}
+
+tasks.register('buildPath') {
+    doLast { println layout.buildDirectory.get().asFile }
+}
+
 repositories {
     mavenCentral()
 }
