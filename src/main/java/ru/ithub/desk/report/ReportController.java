@@ -1,6 +1,7 @@
 package ru.ithub.desk.report;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -22,8 +23,18 @@ public class ReportController {
             description =
                     "Интервал [from, to), даты с зоной. Среднее время в секундах только для RESOLVED.")
     public Summary summary(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
+            @Parameter(
+                            description = "Начало периода включительно",
+                            example = "2020-01-01T00:00:00Z")
+                    @RequestParam
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+                    Instant from,
+            @Parameter(
+                            description = "Верхняя граница в выборку не входит",
+                            example = "2100-01-01T00:00:00Z")
+                    @RequestParam
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+                    Instant to) {
         return service.summarize(from, to);
     }
 }

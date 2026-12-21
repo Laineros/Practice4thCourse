@@ -1,4 +1,24 @@
-# Протокол локального запуска
+# Проверка развёртывания через GitHub Actions
+
+[Репозиторий](https://github.com/Laineros/Practice4thCourse) · [Pull request № 1](https://github.com/Laineros/Practice4thCourse/pull/1) · [Проверка PR](https://github.com/Laineros/Practice4thCourse/actions/runs/50775398363) · [Успешная доставка](https://github.com/Laineros/Practice4thCourse/actions/runs/50776862456)
+
+21 декабря 2026 года GitHub Actions проверил форматирование, собрал JAR и образ, опубликовал образ по SHA коммита и развернул его в окружении training. На учебном компьютере приложение доступно через [Swagger UI](http://127.0.0.1:8081/swagger-ui/index.html). Локальный URL открывается на машине с Docker Desktop. Ссылки на Actions открываются на GitHub.
+
+| Параметр первого успешного развёртывания | Значение |
+|---|---|
+| Запуск | [Support Desk CI/CD · 50776862456](https://github.com/Laineros/Practice4thCourse/actions/runs/50776862456) |
+| Тег образа | `ghcr.io/laineros/practice4thcourse:9eccdead7637ea1f25d83bdf2aec2d6ed3d71818` |
+| ID работающего образа | `sha256:af421a0da01e0f89de3568687394aec169e165db548eddece457c906630c4ad8` |
+| Время проверки API в UTC | 2026-12-21T10:11:49.897707+00:00 |
+| Исполнитель | Одноразовый Linux x64 runner, Docker Desktop, Compose-проект support-training |
+| Проверки GitHub | 25 модульных, 11 интеграционных, 2 сквозных. Без сбоев и пропусков. |
+| Состояние | Readiness UP, Swagger HTTP 200, OpenAPI 1.0 |
+
+После доставки через REST зарегистрирована заявка «Восстановить доступ к учебному порталу». Проверены редактирование, просрочка, фильтрация, переходы NEW → IN_PROGRESS → RESOLVED и расчёт отчёта. У карточки `/api/tickets/1` осталось два перехода после отклонения повторного открытия с HTTP 409. Пустой заголовок вернул 400, обращение к неизвестному номеру вернуло 404.
+
+В артефакте `deployment` находится автоматически сформированный файл deployment.md, а в `tests-and-coverage` доступны JUnit и JaCoCo. Для проверки последующих доставок откройте [историю workflow](https://github.com/Laineros/Practice4thCourse/actions/workflows/delivery.yml). У каждого запуска свои SHA и ID.
+
+## Локальная проверка Docker Compose
 
 Проверка 20.12.2026. Windows, Temurin 17.0.19, Gradle Wrapper 8.14.3, Docker Desktop с движком 28.2.2, Compose 2.37.1 и PostgreSQL 17.6. Обе версии запущены на одном именованном томе.
 
@@ -26,7 +46,3 @@ sha256:a105da187e7ca167819687f403221a7ebbb2f21ce18571ea7649b39406cc9363
 ```
 
 Baseline — промежуточный образ с прежней реализацией фильтра, использованный для проверки отката. На момент завершения проверки активен local. Новый билд может иметь иной ID.
-
-## Что требует GitHub
-
-Это результаты локального запуска. Публикация в GHCR и демонстрация через runner на учебном стенде остаются отдельным этапом. Для сдачи нужен файл `deployment.md` из успешного запуска workflow в вашем репозитории. Он содержит реальный адрес запуска и фактическую версию на стенде. [Порядок настройки](operations.md).

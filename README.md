@@ -4,6 +4,12 @@
 
 [Спецификация и диаграммы](docs/specification.md) · [API](docs/api.md) · [HTTP-коллекция](requests/support.http) · [Тест-план](docs/testing.md) · [Результаты](docs/results.md) · [Отчёт](docs/report.pdf) · [Защита](docs/defense.md)
 
+## Демонстрация
+
+[Успешный запуск CI/CD](https://github.com/Laineros/Practice4thCourse/actions/runs/50776862456) · [История запусков](https://github.com/Laineros/Practice4thCourse/actions/workflows/delivery.yml) · [Идентификаторы образа и проверка API](docs/verification.md)
+
+После доставки приложение работает на учебном компьютере на [порту 8081](http://127.0.0.1:8081/swagger-ui/index.html). Для запуска на компьютере проверяющего предназначена инструкция ниже. По умолчанию локальная копия использует порт 8080.
+
 ## Запуск в Docker
 
 Нужны Docker с Linux-контейнерами и Compose v2 с поддержкой `--wait`. Проверено с Docker 28.2.2 и Compose 2.37.1. Команды выполняются из корня проекта. Для служебных скриптов нужен Python 3.10+ без сторонних пакетов. В Linux заменяйте `py` на `python3`.
@@ -63,7 +69,7 @@ py scripts/ops.py restore backups/ИМЯ_ФАЙЛА.dump restore_check
 
 Для обновления используйте отдельный тег образа и `py scripts/ops.py deploy support-desk:v2` после `docker build -t support-desk:v2 .`. Если до обновления работал другой образ, `py scripts/ops.py rollback` вернёт его и проверит API. Сохраняйте оба образа и каталог `.deployment`. Не используйте `docker compose down -v` для рабочего стенда, команда удаляет том.
 
-[Инструкция по эксплуатации](docs/operations.md) содержит команды диагностики, настройки GitHub Actions, доставки и возврата версии. В [протоколе](docs/verification.md) приведены фактические результаты локальной проверки. Для подтверждения CD нужен запуск на учебном runner после публикации.
+[Инструкция по эксплуатации](docs/operations.md) содержит команды диагностики, настройки GitHub Actions, доставки и возврата версии. В [протоколе](docs/verification.md) приведены результаты доставки на стенд и локальных проверок.
 
 ## Структура
 

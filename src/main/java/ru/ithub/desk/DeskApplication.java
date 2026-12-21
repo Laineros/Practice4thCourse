@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Bean;
         info =
                 @Info(
                         title = "Служба поддержки",
-                        version = "1.0",
+                        version = "1.1",
                         description = "Регистрация заявок, история статусов и статистика"))
 public class DeskApplication {
     public static void main(String[] args) {

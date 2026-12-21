@@ -50,9 +50,20 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d restore_check -c "SELE
 
 1. Опубликуйте историю локального Git-репозитория. Основная ветка — `main`. Для изменений создавайте ветки, открывайте pull request в main и проверяйте вкладку Checks до слияния. В репозитории есть шаблон PR. Загрузка файлов через форму на сайте потеряет локальную историю.
 2. Включите GitHub Actions и разрешите workflow публикацию пакетов GHCR. Репозиторий должен иметь доступ на запись к пакету `ghcr.io/<владелец>/<репозиторий>`. У workflow есть права `packages: write` для сборки и `packages: read` для стенда. Используется встроенный `GITHUB_TOKEN`.
-3. На отдельной учебной Linux x64 VM с Docker, Compose v2, Python 3.10+ и Git зарегистрируйте постоянный self-hosted runner через **Settings → Actions → Runners → New self-hosted runner**. Добавьте метку `support-stand`. Учётной записи runner нужен доступ к Docker. Этот runner предназначен только для доверенного кода main. Ограничьте доступ к нему и развёртывание правилами репозитория и окружения.
+3. Для публичного проекта в **Settings → Actions → General** включите одобрение workflow для всех внешних участников. Ограничьте развёртывание окружения training веткой main. Доступ к Docker даёт широкие права на хосте. Запускайте одноразовый runner только для проверенного задания из своей ветки main. Для отдельного учебного хоста также подходят Linux x64, Docker, Compose v2, Git, Python 3.10+ и runner с меткой `support-stand`.
 4. Создайте GitHub Environment `training` с секретом `POSTGRES_PASSWORD`. Пароль должен оставаться одинаковым для одного тома. При необходимости добавьте переменную `APP_PORT`. Стенд использует проект Compose `support-training`, порт по умолчанию 8080 и один постоянный Docker-хост.
-5. В **Actions → Support Desk CI/CD** проверьте запуск для main. При ручном запуске выберите main и действие `deploy`. Для удалённой VM откройте Swagger через локальный SSH-туннель, например `ssh -L 18080:127.0.0.1:8080 user@stand`, затем перейдите на `http://127.0.0.1:18080/swagger-ui/index.html`.
+5. В **Actions → Support Desk CI/CD** проверьте запуск для main. При ручном запуске выберите main и действие `deploy`. На демонстрационном компьютере задан `APP_PORT=8081`. Откройте [Swagger стенда](http://127.0.0.1:8081/swagger-ui/index.html) в Windows.
+
+### Одноразовый runner в Docker Desktop из Git Bash
+
+В этом проекте Linux-runner работает в отдельном контейнере. Приложение и БД работают в проекте Compose `support-training` на том же Docker Engine. После задания контейнер runner завершается, а сервис продолжает работать. Том `practice4-stand-state` хранит ссылку на предыдущий образ. Состояние PostgreSQL хранится отдельно в `support-training_pgdata`.
+
+1. Включите Docker Desktop в режиме Linux-контейнеров. В [Actions](https://github.com/Laineros/Practice4thCourse/actions/workflows/delivery.yml) дождитесь задания `stand` в очереди своего запуска. Проверьте владельца запуска, ветку main и SHA. Убедитесь, что в очереди нет посторонних заданий.
+2. Откройте **Settings → Actions → Runners → New self-hosted runner → Linux → x64**. В строке `./config.sh` найдите временный токен после `--token`. Скопируйте только само значение.
+3. В Git Bash из корня актуального репозитория выполните `bash scripts/runner/start.sh`. Вставьте токен при запросе и нажмите Enter. Ввод скрыт. Скрипт собирает образ из официального GitHub Actions Runner и Docker CLI, подключает сокет Docker Desktop и регистрирует runner на одно задание. Адрес проекта и каталог состояния привязаны к этому репозиторию.
+4. Дождитесь сообщения `completed with result: Succeeded`. Проверьте `curl -fsS http://127.0.0.1:8081/actuator/health/readiness` и `docker ps --filter label=com.docker.compose.project=support-training`. Один запуск скрипта обслуживает одно задание, включая ручной откат.
+
+На другом компьютере для сборки и демонстрации API достаточно обычной команды Compose из README. Подключать runner к чужому публичному репозиторию не требуется.
 
 ## Этапы workflow
 
