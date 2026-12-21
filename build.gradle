@@ -1,0 +1,105 @@
+plugins {
+    id 'java'
+    id 'org.jetbrains.kotlin.jvm' version '2.2.21'
+    id 'org.springframework.boot' version '3.5.16'
+    id 'com.diffplug.spotless' version '7.2.1'
+    id 'jacoco'
+}
+
+group = 'ru.ithub'
+version = '1.0.0'
+
+// Avoid OneDrive locking Gradle outputs and JDK 17 decoding Cyrillic classpaths as ANSI.
+if (System.getProperty('os.name').startsWith('Windows') &&
+        (projectDir.path.contains('OneDrive') || (projectDir.path =~ /[^\x00-\x7F]/).find())) {
+    def id = Integer.toHexString(projectDir.absolutePath.hashCode())
+    layout.buildDirectory.set(new File(System.getProperty('java.io.tmpdir'), "support-desk-${id}/build"))
+}
+
+tasks.register('buildPath') {
+    doLast { println layout.buildDirectory.get().asFile }
+}
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
+kotlin {
+    jvmToolchain(17)
+}
+
+dependencies {
+    implementation platform('org.springframework.boot:spring-boot-dependencies:3.5.16')
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:2.2.21')
+    implementation 'org.jetbrains.kotlin:kotlin-reflect'
+    implementation 'com.fasterxml.jackson.module:jackson-module-kotlin'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17'
+    implementation 'org.flywaydb:flyway-core'
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.testcontainers:postgresql:1.21.4'
+    testImplementation 'org.testcontainers:junit-jupiter:1.21.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-parameters')
+}
+bootJar {
+    archiveFileName = 'support-desk.jar'
+}
+
+spotless {
+    java {
+        target 'src/**/*.java'
+        googleJavaFormat('1.25.2').aosp()
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+    kotlin {
+        target 'src/**/*.kt'
+        ktlint('1.5.0')
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    testLogging { events 'failed', 'skipped' }
+}
+test {
+    exclude '**/*IT.class', '**/*E2E.class'
+}
+tasks.register('integrationTest', Test) {
+    group = 'verification'
+    description = 'REST tests against PostgreSQL via Testcontainers (requires Docker)'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    include '**/*IT.class', '**/*E2E.class'
+    shouldRunAfter test
+}
+check.dependsOn integrationTest
+
+jacoco { toolVersion = '0.8.13' }
+jacocoTestReport {
+    dependsOn test, integrationTest
+    executionData integrationTest
+    reports {
+        html.required = true
+        xml.required = true
+        csv.required = true
+    }
+}
+check.dependsOn jacocoTestReport
